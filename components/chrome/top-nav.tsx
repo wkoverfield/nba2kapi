@@ -40,14 +40,16 @@ function useGitHubStars(repo: string) {
         return;
       }
     }
-    fetch(`https://api.github.com/repos/${repo}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.stargazers_count !== undefined) {
-          setStars(data.stargazers_count);
+    // Through /api/github-stars, not api.github.com: GitHub rate-limits
+    // unauthenticated calls per visitor IP.
+    fetch("/api/github-stars")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: { stars?: number }) => {
+        if (typeof data.stars === "number") {
+          setStars(data.stars);
           sessionStorage.setItem(
             `github-stars-${repo}`,
-            JSON.stringify({ count: data.stargazers_count, timestamp: Date.now() })
+            JSON.stringify({ count: data.stars, timestamp: Date.now() })
           );
         }
       })
