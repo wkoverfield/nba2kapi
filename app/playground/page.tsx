@@ -393,7 +393,7 @@ function Playground() {
       <TopNav hasApiKey={hasApiKey} />
 
       {/* Query card */}
-      <div className="mx-auto min-h-screen max-w-[1360px] animate-[rise-in_400ms_cubic-bezier(0.23,1,0.32,1)_both] px-[clamp(20px,4vw,48px)] pt-2 motion-reduce:animate-none">
+      <div className="mx-auto max-w-[1360px] animate-[rise-in_400ms_cubic-bezier(0.23,1,0.32,1)_both] px-[clamp(20px,4vw,48px)] pt-2 motion-reduce:animate-none">
         <div className="rounded-2xl border border-line bg-surface p-[clamp(16px,2.5vw,24px)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="font-plex text-[9.5px] tracking-[0.12em] text-ink-3">
@@ -695,8 +695,10 @@ function Playground() {
         </div>
       </div>
 
-      {/* Full-attribute table */}
-      <div className="mx-auto max-w-[1360px] px-[clamp(20px,4vw,48px)] pt-2.5 pb-12">
+      {/* Full-attribute table. min-h-screen sits on this last block, not the
+          query card, so the footer stays below the first screen while the pool
+          loads without pushing the results a full screen down. */}
+      <div className="mx-auto min-h-screen max-w-[1360px] px-[clamp(20px,4vw,48px)] pt-2.5 pb-12">
         <div
           className={cn(
             "overflow-hidden rounded-[14px] border border-line bg-surface transition-opacity duration-150",
