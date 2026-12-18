@@ -660,7 +660,7 @@ function PlayerDossier({
             </div>
             <div className="flex flex-col gap-3">
               {badgeShelf.map((row) => (
-                <div key={row.tier} className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+                <div key={row.tier} className="flex flex-col items-start gap-x-3.5 gap-y-2.5 sm:flex-row">
                   <span
                     className={cn(
                       "inline-flex w-[120px] shrink-0 items-center justify-center gap-1.5 rounded-full py-[5px] font-plex text-[8.5px] font-bold tracking-[0.08em] text-white",
@@ -669,7 +669,7 @@ function PlayerDossier({
                   >
                     {row.tier.toUpperCase()} · {row.chips.length}
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                     {row.chips.map((c) => (
                       <Link
                         key={c.slug}
@@ -679,7 +679,7 @@ function PlayerDossier({
                         <BadgeIcon src={c.imageUrl} size={16} />
                         {c.name}
                         {c.description && (
-                          <span className="pointer-events-none absolute -top-[30px] left-0 z-10 hidden max-w-[280px] rounded-[6px] tone-fixed bg-panel px-2.5 py-1.5 font-plex text-[8px] leading-[1.5] font-normal whitespace-normal text-on-ink shadow-[0_8px_16px_-8px_rgba(26,25,24,0.5)] group-hover:block">
+                          <span className="pointer-events-none absolute bottom-full left-0 z-10 mb-1.5 hidden w-max max-w-[280px] rounded-[6px] tone-fixed bg-panel px-2.5 py-1.5 font-plex text-[8px] leading-[1.5] font-normal whitespace-normal text-on-ink shadow-[0_8px_16px_-8px_rgba(26,25,24,0.5)] group-hover:block">
                             {c.description}
                           </span>
                         )}
