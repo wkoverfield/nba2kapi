@@ -84,9 +84,10 @@ export async function scrapePlayerDetails(page, basicPlayer) {
           }
         }
 
-        // Extract build (e.g., "has a Crafty Sharpshooter Build")
+        // Extract build (e.g., "has a Crafty Sharpshooter Build",
+        // "has an Offensive Engine Build")
         if (!details.archetype && text.includes('Build')) {
-          const buildMatch = text.match(/has a (.+?)\s+Build/);
+          const buildMatch = text.match(/has an? (.+?)\s+Build/);
           if (buildMatch) {
             details.archetype = buildMatch[1].trim();
           }
