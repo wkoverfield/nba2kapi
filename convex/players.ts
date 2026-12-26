@@ -3,7 +3,7 @@
  * CRUD operations for NBA 2K player data
  */
 
-import { mutation, query, internalMutation } from "./_generated/server";
+import { mutation, query, internalMutation, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { ATTRIBUTE_CATEGORIES } from "./attributeCategories";
 import type { Doc } from "./_generated/dataModel";
@@ -856,46 +856,49 @@ export const getStats = query({
   },
 });
 
+/** Filter, sort and paging args of the player list; see PlayerFilterArgs. */
+const playerFilterValidator = {
+  search: v.optional(v.string()),
+  teamType: v.optional(v.union(v.literal("curr"), v.literal("class"), v.literal("allt"))),
+  teams: v.optional(v.array(v.string())),
+  positions: v.optional(v.array(v.string())),
+  minOverall: v.optional(v.number()),
+  maxOverall: v.optional(v.number()),
+  sortBy: v.optional(v.union(
+    v.literal("overall-desc"),
+    v.literal("overall-asc"),
+    v.literal("name-asc"),
+    v.literal("name-desc")
+  )),
+  // Range filters on players.attributes keys, e.g. { key: "threePointShot", gte: 85 }
+  attributeFilters: v.optional(
+    v.array(
+      v.object({
+        key: v.string(),
+        gte: v.optional(v.number()),
+        lte: v.optional(v.number()),
+      })
+    )
+  ),
+  // Sort by an attributes key; takes precedence over sortBy when present.
+  // Players missing the attribute sort last; ties break by overall desc.
+  sortByAttribute: v.optional(
+    v.object({
+      key: v.string(),
+      dir: v.union(v.literal("asc"), v.literal("desc")),
+    })
+  ),
+  badgeSlug: v.optional(v.string()),
+  badgeTier: v.optional(v.string()),
+  limit: v.optional(v.number()),
+  offset: v.optional(v.number()),
+};
+
 /**
  * Get all players with comprehensive filtering options
  */
 export const getAllFiltered = query({
-  args: {
-    search: v.optional(v.string()),
-    teamType: v.optional(v.union(v.literal("curr"), v.literal("class"), v.literal("allt"))),
-    teams: v.optional(v.array(v.string())),
-    positions: v.optional(v.array(v.string())),
-    minOverall: v.optional(v.number()),
-    maxOverall: v.optional(v.number()),
-    sortBy: v.optional(v.union(
-      v.literal("overall-desc"),
-      v.literal("overall-asc"),
-      v.literal("name-asc"),
-      v.literal("name-desc")
-    )),
-    // Range filters on players.attributes keys, e.g. { key: "threePointShot", gte: 85 }
-    attributeFilters: v.optional(
-      v.array(
-        v.object({
-          key: v.string(),
-          gte: v.optional(v.number()),
-          lte: v.optional(v.number()),
-        })
-      )
-    ),
-    // Sort by an attributes key; takes precedence over sortBy when present.
-    // Players missing the attribute sort last; ties break by overall desc.
-    sortByAttribute: v.optional(
-      v.object({
-        key: v.string(),
-        dir: v.union(v.literal("asc"), v.literal("desc")),
-      })
-    ),
-    badgeSlug: v.optional(v.string()),
-    badgeTier: v.optional(v.string()),
-    limit: v.optional(v.number()),
-    offset: v.optional(v.number()),
-  },
+  args: playerFilterValidator,
   handler: async (ctx, args) => {
     // Use database indexes for better performance when possible
     let players: Doc<"players">[];
@@ -929,6 +932,30 @@ export const getAllFiltered = query({
     // Filtering, sorting, and pagination are shared with the browser-side
     // Playground so both answer the same query the same way.
     return filterPlayers(players, args);
+  },
+});
+
+/** Documents per page of getFilteredPage: about 1.5 MB, well inside the limit. */
+const FILTERED_PAGE_SIZE = 250;
+
+/**
+ * One page of an era, filtered. `limit` caps the returned matches; the page's
+ * full match count comes back in totalCount. Pages are combined by
+ * runPlayerQuery (playerQuery.ts).
+ */
+export const getFilteredPage = internalQuery({
+  args: {
+    ...playerFilterValidator,
+    teamType: v.union(v.literal("curr"), v.literal("class"), v.literal("allt")),
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, { cursor, ...args }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query("players")
+      .withIndex("by_teamType", (q) => q.eq("teamType", args.teamType))
+      .paginate({ cursor, numItems: FILTERED_PAGE_SIZE });
+    const { players, totalCount } = filterPlayers(page, { ...args, offset: 0 });
+    return { players, totalCount, isDone, continueCursor };
   },
 });
 

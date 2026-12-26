@@ -13,6 +13,7 @@ import { ActionCtx } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import { CURRENT_GAME_VERSION } from "./gameVersion";
+import { runPlayerQuery, runVersionPlayerQuery } from "./playerQuery";
 import {
   detectUnknownParams,
   formatUnknownParamsError,
@@ -878,8 +879,7 @@ app.get("/api/players",
         }
       }
 
-      // Use optimized getAllFiltered which filters at database level
-      const result = await c.env.runQuery(api.players.getAllFiltered, queryArgs);
+      const result = await runPlayerQuery(c.env, queryArgs);
 
       // ?fields= projection (top-level fields only)
       let players: any[] = result.players;
@@ -958,7 +958,7 @@ app.get("/api/players/bulk",
       if (params.maxRating !== undefined) queryArgs.maxOverall = params.maxRating;
       if (params.position) queryArgs.positions = [params.position];
 
-      const result = await c.env.runQuery(api.players.getAllFiltered, queryArgs);
+      const result = await runPlayerQuery(c.env, queryArgs);
 
       c.header("Cache-Control", "public, max-age=3600, s-maxage=3600");
 
@@ -1020,7 +1020,7 @@ app.get("/api/public/players",
       if (params.maxRating !== undefined) queryArgs.maxOverall = params.maxRating;
       if (params.position) queryArgs.positions = [params.position];
 
-      const result = await c.env.runQuery(api.players.getAllFiltered, queryArgs);
+      const result = await runPlayerQuery(c.env, queryArgs);
       const nextCursor = result.hasMore ? (offset + params.limit).toString() : undefined;
 
       // Cache aggressively at the edge — player data only changes on bi-weekly scrape.
@@ -1291,10 +1291,11 @@ app.get("/api/versions/:version/players",
       if (positions) queryArgs.positions = positions;
 
       const result = archive
-        ? await c.env.runQuery(api.rosterArchive.getVersionPlayers, { gameVersion, ...queryArgs })
-        : await c.env
-            .runQuery(api.players.getAllFiltered, { sortBy: "overall-desc", ...queryArgs })
-            .then((live) => ({ ...live, players: withCurrentVersion(live.players) }));
+        ? await runVersionPlayerQuery(c.env, { gameVersion, ...queryArgs })
+        : await runPlayerQuery(c.env, { sortBy: "overall-desc", ...queryArgs }).then((live) => ({
+            ...live,
+            players: withCurrentVersion(live.players),
+          }));
 
       c.header("Cache-Control", "public, max-age=3600");
 
@@ -1348,10 +1349,11 @@ app.get("/api/versions/:version/players/bulk",
       if (positions) queryArgs.positions = positions;
 
       const result = archive
-        ? await c.env.runQuery(api.rosterArchive.getVersionPlayers, { gameVersion, ...queryArgs })
-        : await c.env
-            .runQuery(api.players.getAllFiltered, { sortBy: "overall-desc", ...queryArgs })
-            .then((live) => ({ ...live, players: withCurrentVersion(live.players) }));
+        ? await runVersionPlayerQuery(c.env, { gameVersion, ...queryArgs })
+        : await runPlayerQuery(c.env, { sortBy: "overall-desc", ...queryArgs }).then((live) => ({
+            ...live,
+            players: withCurrentVersion(live.players),
+          }));
 
       c.header("Cache-Control", "public, max-age=3600, s-maxage=3600");
 
