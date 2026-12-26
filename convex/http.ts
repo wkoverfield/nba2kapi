@@ -235,14 +235,32 @@ app.use("/api/*", cors({
  * X-Real-IP, but reading those is unnecessary. A missing header falls into a
  * single shared "unknown" bucket rather than trusting anything client-sent.
  *
+ * Requests to api.nba2kapi.com arrive through the Worker in worker/, where
+ * CF-Connecting-IP is not the caller's. That Worker sends the caller's address
+ * in X-Proxy-Client-IP, honored only with the shared API_PROXY_SECRET.
+ *
  * IPv6 addresses are reduced to their /64 prefix: one subscriber typically
  * holds a whole /64, so keying on the full address would let a single client
  * rotate through effectively unlimited buckets.
  */
 function getClientIp(c: any): string {
-  const ip = c.req.header("CF-Connecting-IP")?.trim();
+  const ip = (
+    isTrustedProxy(c) ? c.req.header("X-Proxy-Client-IP") : c.req.header("CF-Connecting-IP")
+  )?.trim();
   if (!ip) return "unknown";
   return ip.includes(":") ? ipv6Prefix64(ip) : ip;
+}
+
+/** True when the request carries the secret shared with the Worker in worker/. */
+function isTrustedProxy(c: any): boolean {
+  const expected = process.env.API_PROXY_SECRET;
+  const given = c.req.header("X-Proxy-Secret");
+  if (!expected || !given || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 /** "2001:db8:a:b:c:d:e:f" or "2001:db8:a:b::1" -> "2001:db8:a:b::/64". */

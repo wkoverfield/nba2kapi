@@ -47,3 +47,7 @@ out/
 
 # Quilt ledger
 .quilt/
+
+# Cloudflare Worker (worker/)
+.wrangler/
+.dev.vars
